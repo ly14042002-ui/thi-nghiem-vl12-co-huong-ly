@@ -464,6 +464,84 @@ isochor({id:'iso-5l',g:2,title:'Bình 5 lít đun chậm',img:['i221'],pts:[[20,
   Q('MTM2OjA=','Khi ghế trống, cột khí dài 20 cm.','MSwywrfihJMgPSAywrco4oSTIOKIkiAxMikg4oeSIOKEkyA9IDMwIGNtLg==')]}]},
 ];
 
+/* ───────── Cách tính bảng số liệu (chỉ Chương II) ───────── */
+function howto(){
+  const box=$('#how');if(!box)return;
+  const was=box.firstChild&&box.firstChild.open;
+  const rs=E.data.slice(0,idx+1);
+  const g=(x,d=3)=>String(+x.toFixed(d)).replace('.',',');
+  const has=k=>E.cols.some(c=>c.k===k);
+  const col_=k=>E.cols.find(c=>c.k===k);
+  const R_=k=>{const c=col_(k);return r=>f(val(c,r),c.d)};
+  const id=E.id;
+  const list=[]; /* [tên đại lượng, công thức, thế số] */
+  const add=(k,formula,ex)=>list.push([col_(k).label,formula,ex]);
+  let read='',extra='';
+
+  if(id==='weights'){
+    read='Tải m là khối lượng các quả cân đã đặt; V đọc trên vạch chia của bình.';
+    add('p','p = p₀ + mg/S (đổi ra atm, làm tròn 1 chữ số thập phân)',r=>`1 + ${r.m}·9,8 / (0,01·101325) ≈ ${R_('p')(r)} atm`);
+    add('pV','p·V = p × V',r=>`${R_('p')(r)} × ${R_('V')(r)} ≈ ${R_('pV')(r)}`);
+  }else if(id==='oil'){
+    read='V đọc trên vạch chia của xilanh. Đề không cho bảng số, nên áp suất dưới đây là <b>số liệu mô phỏng</b>.';
+    add('p1','Đẳng nhiệt ở T₁: p = 5/V',r=>`5 / ${R_('V')(r)} ≈ ${R_('p1')(r)}`);
+    add('p2','Ở T₂ = 360 K: p₂ = p₁·T₂/T₁ = 6/V',r=>`6 / ${R_('V')(r)} ≈ ${R_('p2')(r)}`);
+    add('p3','Rò khí: giả sử mỗi lần đo lượng khí mất thêm 7 % so với ban đầu',r=>{const i=E.data.indexOf(r);return `${R_('p1')(r)} × ${g(1-.07*i,2)} ≈ ${R_('p3')(r)}`});
+  }else if(id==='drop'){
+    read='t đọc trên nhiệt kế. Áp suất không đổi nên V tỉ lệ với T; ở 0 °C: V₀ = 106,2 + 0,1·30 = 109,2 cm³.';
+    add('T','T = t + 273',r=>`${r.t} + 273 = ${r.T}`);
+    add('V','V = V₀·T/273',r=>`109,2 × ${r.T} / 273 = ${R_('V')(r)}`);
+    add('d','d = (V − V bình)/S ống',r=>`(${R_('V')(r)} − 106,2) / 0,1 = ${R_('d')(r)}`);
+    add('k','V/T = V chia cho T',r=>`${R_('V')(r)} / ${r.T} = ${R_('k')(r)}`);
+  }else if(id==='mano'){
+    read='t đọc trên nhiệt kế, Δh đọc trên áp kế chữ U. p₀ = 760 mmHg.';
+    add('p','p = p₀ + Δh',r=>`760 + ${r.dh} = ${r.p}`);
+    add('T','T = t + 273',r=>`${r.t} + 273 = ${r.T}`);
+    add('k','p/T = p chia cho T',r=>`${r.p} / ${r.T} ≈ ${R_('k')(r)}`);
+  }else if(id==='pump'){
+    read='V₂ = 5 L, mỗi lần bơm đưa thêm V₁ = 0,6 L không khí ở 1 bar; T = 302 K.';
+    add('g','Số chỉ = số lần bơm × (V₁/V₂) × 1 bar',r=>`${r.k} × 0,6/5 = ${R_('g')(r)} bar`);
+    add('n','n = (p₀ + số chỉ)·V₂/(R·T)',r=>`(1 + ${R_('g')(r)})·10⁵·5·10⁻³ / (8,31·302) ≈ ${R_('n')(r)} mol`);
+    add('r','n / số chỉ (không tính được khi số chỉ bằng 0)',r=>r.g?`${R_('n')(r)} / ${R_('g')(r)} ≈ ${R_('r')(r)}`:'số chỉ bằng 0 nên để trống (–)');
+  }else if(id==='combo'){
+    read='V đọc trên xilanh, t đọc trên nhiệt kế. Áp suất là <b>số liệu mô phỏng</b>, lấy mốc V = 60 cm³, T = 298 K, p = 1,00·10⁵ Pa.';
+    add('p','p = p₀·(V₀/V)·(T/T₀)',r=>`1,00 × (60/${r.V}) × (${r.T}/298) ≈ ${R_('p')(r)}`);
+    add('pV','p·V = p × V',r=>`${R_('p')(r)} × ${r.V} ≈ ${R_('pV')(r)}`);
+    add('k','pV/T, với T = t + 273',r=>`${R_('pV')(r)} / (${r.t} + 273) ≈ ${R_('k')(r)}`);
+    add('kt','pV/t, với t tính bằng °C',r=>`${R_('pV')(r)} / ${r.t} ≈ ${R_('kt')(r)}`);
+  }else if(id==='spring'){
+    read='Pit-tông (II) dịch đoạn s. Ban đầu cột khí dài 50 cm, nên sau khi dịch cột khí dài ℓ = 50 + s − x, với x là độ dịch của pit-tông (I).';
+    add('x','Giải đồng thời: kx = (p₀ − p)·S và p·ℓ = p₀·50',r=>`187,5·(x/100) = (10⁵ − p)·10⁻³ với p = 10⁵·50/(50 + ${r.s} − x), x tính bằng cm ⇒ x ≈ ${R_('x')(r)} cm`);
+    add('p','p = p₀·50/(50 + s − x)',r=>`10⁵ × 50 / (50 + ${r.s} − ${R_('x')(r)}) ≈ ${R_('p')(r)} Pa`);
+    add('F','F = (p₀ − p)·S, với S = 10 cm² = 10⁻³ m²',r=>`(100000 − ${R_('p')(r)}) × 10⁻³ ≈ ${R_('F')(r)} N`);
+  }else if(id==='chair'){
+    read='M là khối lượng người đặt lên ghế (mặt ghế + xilanh nặng 6 kg). Khi M = 24 kg ghế hạ 12 cm, suy ra lúc ghế trống cột khí dài 30 cm.';
+    add('p','p = p₀ + (6 + M)·g/S',r=>`10⁵ + (6 + ${r.M})·10 / (30·10⁻⁴) = ${R_('p')(r)}·10⁵ Pa`);
+    add('l','Đẳng nhiệt: ℓ = 1,2 × 30 / p',r=>`36 / ${R_('p')(r)} = ${R_('l')(r)} cm`);
+    add('h','Ghế hạ = 30 − ℓ',r=>`30 − ${R_('l')(r)} = ${R_('h')(r)} cm`);
+  }else{
+    /* các thí nghiệm còn lại: đọc trực tiếp hai đại lượng rồi tính cột phụ */
+    const direct=E.cols.filter(c=>!c.get&&!(c.k==='T'&&has('t')));
+    read=`Đọc trực tiếp trên dụng cụ: ${direct.map(c=>c.label).join(', ')}.`;
+    if(id==='iso-25')read='p đọc trên áp kế, T là nhiệt độ tuyệt đối (T = t + 273).';
+    if(has('T')&&has('t'))add('T','T (K) = t (°C) + 273',r=>`${g(r.t)} + 273 = ${g(r.T)}`);
+    if(has('pV'))add('pV','p·V = p × V',r=>`${g(r.p)} × ${g(r.V)} ≈ ${R_('pV')(r)}`);
+    if(has('k')){
+      if(has('V'))add('k','V/T = V chia cho T (T tính bằng K)',r=>`${g(r.V)} / ${g(r.T)} ≈ ${R_('k')(r)}`);
+      else if(id==='iso-25')add('k','p/T = p chia cho T',r=>`${r.p} / ${r.T} ≈ ${R_('k')(r)}`);
+      else{const u=E.unit||1e5,a=u===101325;
+        add('k',`p/T tính ra Pa/K: đổi p sang Pa (${a?'1 atm = 101325 Pa':'nhân với 10⁵'}) rồi chia cho T`,r=>`${g(r.p)} × ${a?'101325':'10⁵'} / ${g(r.T)} ≈ ${R_('k')(r)}`)}
+    }
+    if(id==='iso-gian'||id==='combo')extra='Số liệu của thí nghiệm này là số liệu mô phỏng.';
+    if(id==='iso-den')extra='Số liệu của thí nghiệm này là số liệu minh hoạ.';
+    if(id==='iso-freeze')extra='Số liệu được đọc gần đúng từ đồ thị trong đề.';
+  }
+  const lines=list.map(([name,formula,ex])=>`<p style="margin:10px 0 2px"><b>${name}:</b> ${formula}</p>`+
+    (rs.length?'<ul style="margin:0;padding-left:20px">'+rs.map((r,i)=>`<li>Lần ${i+1}: ${ex(r)}</li>`).join('')+'</ul>':'')).join('');
+  box.innerHTML=`<details style="margin-top:10px"><summary class="btn" style="display:inline-block">📐 Xem cách tính bảng số liệu</summary><div style="font-size:14.5px;margin-top:8px"><p style="margin:0">${read} ${extra}</p>${lines}${rs.length?'':'<p style="color:var(--ink2)">Chạy thí nghiệm để xem phép tính của từng lần đo.</p>'}</div></details>`;
+  box.firstChild.open=!!was;
+}
+
 const $=(s,el=document)=>el.querySelector(s);
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 EXPS.sort((a,b)=>a.g-b.g);
@@ -499,9 +577,9 @@ function open_(id){
   M.appendChild(sim);
 
   const two=el('div','two');
-  two.appendChild(el('div','card',`<h4>Bảng số liệu <span style="font-weight:400;font-size:13px;color:var(--ink2)">(bấm vào hàng để xem lại)</span></h4><div class="scroll"><table id="tb"></table></div><div id="ana"></div>`));
+  two.appendChild(el('div','card',`<h4>Bảng số liệu <span style="font-weight:400;font-size:13px;color:var(--ink2)">(bấm vào hàng để xem lại)</span></h4><div class="scroll"><table id="tb"></table></div><div id="how"></div><div id="ana"></div>`));
   two.appendChild(el('div','card',`<h4>Đồ thị</h4><div class="bar" id="gbtn" style="margin-top:0"></div><div id="graph"></div>`));
-  M.appendChild(two);
+  M.appendChild(two);if(!E.graphs.length)two.lastChild.remove();
 
   E.qs.forEach((q,i)=>M.appendChild(quiz(q,i)));
 
@@ -522,12 +600,12 @@ function btns(){
 function next(){
   if(anim)return;
   if(idx>=E.data.length-1){auto=false;return}
-  anim={from:{...state},to:E.data[idx+1],t0:performance.now(),dur:1300/speed};
+  anim={from:{...state},to:E.data[idx+1],t0:performance.now(),dur:(E.dur||1300)/speed,k:0};state.show=0;
 }
 function loop(now){
   if(anim){
     let k=Math.min(1,(now-anim.t0)/anim.dur);const s=k<.5?2*k*k:1-2*(1-k)*(1-k);
-    for(const key in anim.to)state[key]=anim.from[key]+(anim.to[key]-anim.from[key])*s;
+    anim.k=k;for(const key in anim.to){const a=anim.from[key],b=anim.to[key];state[key]=typeof b==='number'&&typeof a==='number'?a+(b-a)*s:b}
     if(k>=1){state={...anim.to};anim=null;idx++;table();graph();
       if(auto&&idx<E.data.length-1)setTimeout(()=>{if(auto){next();btns()}},500/speed);else auto=false;
       btns()}
@@ -539,9 +617,10 @@ function loop(now){
 const val=(c,r)=>c.get?c.get(r):r[c.k];
 function table(){
   const t=$('#tb');t.innerHTML='<tr><th>Lần</th>'+E.cols.map(c=>`<th>${c.label}</th>`).join('')+'</tr>';
-  E.data.forEach((r,i)=>{const tr=el('tr',i===idx?'cur':'',`<td>${i+1}</td>`+E.cols.map(c=>{if(i>idx)return'<td>…</td>';const v=val(c,r);return`<td>${isFinite(v)?f(v,c.d):'–'}</td>`}).join(''));
-    if(i<=idx){tr.style.cursor='pointer';tr.onclick=()=>{auto=false;anim=null;state={...r};[...t.querySelectorAll('tr')].forEach(x=>x.classList.remove('cur'));tr.classList.add('cur');btns()}}
+  E.data.forEach((r,i)=>{const tr=el('tr',i===idx?'cur':'',`<td>${i+1}</td>`+E.cols.map(c=>{if(i>idx)return'<td>…</td>';const v=val(c,r);return`<td>${typeof v==='string'?v:isFinite(v)?f(v,c.d):'–'}</td>`}).join(''));
+    if(i<=idx){tr.style.cursor='pointer';tr.onclick=()=>{auto=false;anim=null;state={...r,show:1};[...t.querySelectorAll('tr')].forEach(x=>x.classList.remove('cur'));tr.classList.add('cur');btns()}}
     t.appendChild(tr)});
+  if(typeof howto==='function')howto();
   analysis();
 }
 
@@ -550,7 +629,7 @@ const SERIES=['#2a78d6','#eb6834','#4a3aa7'];
 function ticks(a,b,n=6){const raw=(b-a)/n||1,p=10**Math.floor(Math.log10(raw)),m=raw/p,st=(m<1.5?1:m<3?2:m<7?5:10)*p;const out=[];for(let v=Math.ceil(a/st-1e-9)*st;v<=b+st*1e-6;v+=st)out.push(+v.toPrecision(12));return{out,st}}
 const tf=(v,st)=>f(v,Math.max(0,-Math.floor(Math.log10(st)+1e-9)));
 function graph(){
-  const g=E.graphs[gi],W=560,H=380,L=62,R_=18,T=14,B=46;
+  const g=E.graphs[gi];if(!g)return;const W=560,H=380,L=62,R_=18,T=14,B=46;
   const ser=g.series||[{n:'',y:g.y}];
   const xs=E.data.map(g.x),ys=ser.flatMap(s=>E.data.map(s.y));
   let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
@@ -566,7 +645,8 @@ function graph(){
   s+=`<path d="M${L} ${T}V${H-B}H${W-R_}" fill="none" stroke="#8d8c85"/><text x="${(L+W-R_)/2}" y="${H-8}" text-anchor="middle">${g.xl}</text><text transform="translate(14 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${g.yl}</text>`;
   ser.forEach((se,j)=>{
     const pts=E.data.slice(0,idx+1).map(r=>[g.x(r),se.y(r),r]),c=SERIES[j];
-    if(pts.length>=2){
+    if(g.f){if(idx>=0){const hi=Math.max(...pts.map(p=>p[0]));s+=`<path clip-path="url(#cp)" d="M${Array.from({length:241},(_,i)=>{const x=g.from+(hi-g.from)*i/240;return X(x)+' '+Y(g.f(x))}).join('L')}" fill="none" stroke="${c}" stroke-width="2"/>`}}
+    else if(pts.length>=2&&g.fit!=='none'){
       let line=null;
       if(g.fit==='hyper'){const a=mean(pts.map(p=>p[0]*p[1]));const lo=Math.min(...pts.map(p=>p[0])),hi=Math.max(...pts.map(p=>p[0]));line=Array.from({length:60},(_,i)=>{const x=lo+(hi-lo)*i/59;return[x,a/x]})}
       else if(g.fit==='curve'||(g.series&&j===2))line=pts.map(p=>[p[0],p[1]]).sort((a,b)=>a[0]-b[0]);
